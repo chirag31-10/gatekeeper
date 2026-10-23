@@ -1,4 +1,4 @@
-package com.chirag.gatekeeper.management.responseDto;
+package com.chirag.gatekeeper.management.dto.responseDto;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
