@@ -25,6 +25,8 @@ public class RouteResponse {
     private Integer responseTimeoutMs;
     private boolean idempotencyEnabled;
     private boolean active;
+    private boolean authenticationRequired;
+    private Set<String> allowedRoles;
     private Long configurationVersion;
     private Set<String> allowedMethods;
     private List<HeaderRuleResponse> headerRules;
@@ -40,7 +42,8 @@ public class RouteResponse {
         return new RouteResponse(route.getId(), route.getOrganization().getId(), route.getRouteId(),
                 route.getName(), route.getPathPattern(), route.getTargetBaseUrl(), route.getTargetPathPrefix(),
                 route.getRequestsPerMinute(), route.getResponseTimeoutMs(), route.isIdempotencyEnabled(),
-                route.isActive(), route.getConfigurationVersion(), route.getAllowedMethods(), rules,
+                route.isActive(), route.isAuthenticationRequired(), Set.copyOf(route.getAllowedRoles()),
+                route.getConfigurationVersion(), route.getAllowedMethods(), rules,
                 route.getCreatedAt(), route.getUpdatedAt());
     }
 }

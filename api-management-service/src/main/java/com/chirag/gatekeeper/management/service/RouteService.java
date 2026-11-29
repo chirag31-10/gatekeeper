@@ -1,5 +1,6 @@
 package com.chirag.gatekeeper.management.service;
 
+import com.chirag.gatekeeper.management.audit.Audited;
 import com.chirag.gatekeeper.management.dto.requestDto.HeaderRuleRequest;
 import com.chirag.gatekeeper.management.dto.requestDto.RouteRequest;
 import com.chirag.gatekeeper.management.dto.requestDto.RouteStatusRequest;
@@ -12,6 +13,7 @@ import com.chirag.gatekeeper.management.exception.ApiException;
 import com.chirag.gatekeeper.management.repository.ApiRouteRepository;
 import com.chirag.gatekeeper.management.repository.ControlPlaneAuditRecordRepository;
 import com.chirag.gatekeeper.management.repository.RouteConfigurationVersionRepository;
+import com.chirag.gatekeeper.management.repository.RoleRepository;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,28 +31,28 @@ public class RouteService {
     private final RouteConfigurationVersionRepository versionRepository;
     private final ControlPlaneAuditRecordRepository auditRecordRepository;
     private final TenantContext tenantContext;
-    private final AuditService auditService;
+    private final RoleRepository roleRepository;
     private final ObjectMapper objectMapper;
     private final GatewayConfigurationEventService configurationEventService;
 
     public RouteService(ApiRouteRepository apiRouteRepository,
                         RouteConfigurationVersionRepository versionRepository,
                         ControlPlaneAuditRecordRepository auditRecordRepository, TenantContext tenantContext,
-                        AuditService auditService, ObjectMapper objectMapper,
+                        RoleRepository roleRepository,
+                        ObjectMapper objectMapper,
                         GatewayConfigurationEventService configurationEventService) {
         this.apiRouteRepository = apiRouteRepository;
         this.versionRepository = versionRepository;
         this.auditRecordRepository = auditRecordRepository;
         this.tenantContext = tenantContext;
-        this.auditService = auditService;
+        this.roleRepository = roleRepository;
         this.objectMapper = objectMapper;
         this.configurationEventService = configurationEventService;
     }
 
     @Transactional
+    @Audited(action = "CREATE_ROUTE", resource = Audited.Resource.API_ROUTE)
     public RouteResponse create(RouteRequest request) {
-        long startedAt = System.nanoTime();
-
         Organization organization = tenantContext.getOrganization();
         validate(request, organization);
 
@@ -66,10 +68,6 @@ public class RouteService {
         apiRouteRepository.save(route);
 
         saveVersion(route, "CREATED");
-
-        auditService.record(organization, "CREATE_ROUTE",
-                "API_ROUTE", route.getRouteId(), startedAt,
-                "Route configuration version 1 created");
 
         configurationEventService.publish("CREATED", organization.getId(),
                 route.getRouteId(), route.getConfigurationVersion());
@@ -90,9 +88,8 @@ public class RouteService {
     }
 
     @Transactional
+    @Audited(action = "UPDATE_ROUTE", resource = Audited.Resource.API_ROUTE)
     public RouteResponse update(Long id, RouteRequest request) {
-        long startedAt = System.nanoTime();
-
         Organization organization = tenantContext.getOrganization();
         ApiRoute route = getOwnedRoute(id, organization.getId());
 
@@ -108,10 +105,6 @@ public class RouteService {
 
         saveVersion(route, "UPDATED");
 
-        auditService.record(organization, "UPDATE_ROUTE", "API_ROUTE",
-                route.getRouteId(), startedAt, "Route configuration version " +
-                        route.getConfigurationVersion() + " created");
-
         configurationEventService.publish("UPDATED", organization.getId(),
                 route.getRouteId(), route.getConfigurationVersion());
 
@@ -119,9 +112,8 @@ public class RouteService {
     }
 
     @Transactional
+    @Audited(action = "CHANGE_ROUTE_STATUS", resource = Audited.Resource.API_ROUTE)
     public RouteResponse changeStatus(Long id, RouteStatusRequest request) {
-        long startedAt = System.nanoTime();
-
         Organization organization = tenantContext.getOrganization();
         ApiRoute route = getOwnedRoute(id, organization.getId());
         route.setActive(request.getActive());
@@ -129,12 +121,8 @@ public class RouteService {
         route.setUpdatedAt(LocalDateTime.now());
 
         String changeType = request.getActive() ? "ACTIVATED" : "DEACTIVATED";
-        String action = request.getActive() ? "ACTIVATE_ROUTE" : "DEACTIVATE_ROUTE";
 
         saveVersion(route, changeType);
-
-        auditService.record(organization, action, "API_ROUTE", route.getRouteId(), startedAt,
-                "Route configuration version " + route.getConfigurationVersion() + " created");
 
         configurationEventService.publish(changeType, organization.getId(),
                 route.getRouteId(), route.getConfigurationVersion());
@@ -143,9 +131,8 @@ public class RouteService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        long startedAt = System.nanoTime();
-
+    @Audited(action = "DELETE_ROUTE", resource = Audited.Resource.API_ROUTE)
+    public RouteResponse delete(Long id) {
         Organization organization = tenantContext.getOrganization();
         ApiRoute route = getOwnedRoute(id, organization.getId());
         route.setConfigurationVersion(route.getConfigurationVersion() + 1);
@@ -153,13 +140,12 @@ public class RouteService {
 
         saveVersion(route, "DELETED");
 
-        auditService.record(organization, "DELETE_ROUTE", "API_ROUTE", route.getRouteId(), startedAt,
-                "Final configuration saved as version " + route.getConfigurationVersion());
-
         configurationEventService.publish("DELETED", organization.getId(),
                 route.getRouteId(), route.getConfigurationVersion());
 
+        RouteResponse response = RouteResponse.from(route);
         apiRouteRepository.delete(route);
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -196,6 +182,7 @@ public class RouteService {
         route.setResponseTimeoutMs(request.getResponseTimeoutMs());
         route.setIdempotencyEnabled(request.isIdempotencyEnabled());
         route.setActive(request.isActive());
+        applyAuthorization(route, request);
         route.setUpdatedAt(LocalDateTime.now());
         route.setAllowedMethods(normalizeMethods(request.getAllowedMethods()));
 
@@ -211,6 +198,29 @@ public class RouteService {
             rule.setUpdatedAt(LocalDateTime.now());
             route.getHeaderRules().add(rule);
         }
+    }
+
+    private void applyAuthorization(ApiRoute route, RouteRequest request) {
+        boolean authenticationRequired = request.getAuthenticationRequired() == null
+                ? route.isAuthenticationRequired() : request.getAuthenticationRequired();
+        Set<String> requestedRoles = request.getAllowedRoles();
+        if (!authenticationRequired && requestedRoles != null && !requestedRoles.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Public routes cannot specify allowed roles");
+        }
+
+        if (requestedRoles != null || !authenticationRequired) {
+            route.getAllowedRoles().clear();
+            if (requestedRoles != null) {
+                for (String role : requestedRoles) {
+                    String name = role.trim().toUpperCase(Locale.ROOT);
+                    if (roleRepository.findByName(name).isEmpty()) {
+                        throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown route role: " + name);
+                    }
+                    route.getAllowedRoles().add(name);
+                }
+            }
+        }
+        route.setAuthenticationRequired(authenticationRequired);
     }
 
     private void validate(RouteRequest request, Organization organization) {

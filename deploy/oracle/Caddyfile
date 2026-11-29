@@ -1,0 +1,41 @@
+{$GATEKEEPER_PUBLIC_HOST} {
+	@console {
+		method GET HEAD
+		path / /index.html /styles.css /app.js /favicon.ico
+	}
+	handle @console {
+		reverse_proxy management:8081
+	}
+
+	@login {
+		method POST
+		path /api/auth/login
+	}
+	handle @login {
+		reverse_proxy management:8081
+	}
+
+	@management path /api/platform/* /api/tenant/*
+	handle @management {
+		reverse_proxy management:8081
+	}
+
+	@public_demo {
+		method GET
+		path /health /catalog-demo/catalog /catalog-demo/catalog/*
+	}
+	handle @public_demo {
+		reverse_proxy gateway:8080 {
+			header_up -Authorization
+			header_up -Cookie
+			header_down -Set-Cookie
+			header_down Content-Type application/json
+			header_down X-Content-Type-Options nosniff
+			header_down Content-Security-Policy "sandbox; default-src 'none'"
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

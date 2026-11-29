@@ -6,11 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.TopicBuilder;
-import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 @Configuration
 @EnableKafka
-@EnableAsync
 public class KafkaConfig {
 
     @Bean
@@ -18,5 +17,22 @@ public class KafkaConfig {
             @Value("${gateway.kafka.configuration-topic}") String topic) {
 
         return TopicBuilder.name(topic).partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic gatewayAccessTopic(@Value("${gateway.kafka.access-topic}") String topic) {
+        return TopicBuilder.name(topic).partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public ThreadPoolTaskExecutor accessEventExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(512);
+        executor.setThreadNamePrefix("gateway-access-events-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(5);
+        return executor;
     }
 }

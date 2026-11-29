@@ -1,0 +1,126 @@
+envVarGroups:
+  - name: gatekeeper-runtime
+    envVars:
+      - key: GATEKEEPER_JWT_SECRET
+        generateValue: true
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=60 -XX:ActiveProcessorCount=2"
+
+services:
+  - type: web
+    name: gatekeeper-management
+    runtime: docker
+    rootDir: api-management-service
+    region: oregon
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: gatekeeper-runtime
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: GATEKEEPER_DB_URL
+        sync: false
+      - key: GATEKEEPER_DB_USER
+        sync: false
+      - key: GATEKEEPER_DB_PASSWORD
+        sync: false
+      - key: GATEKEEPER_DEMO_SCHEMA
+        sync: false
+      - key: GATEKEEPER_PLATFORM_ADMIN_PASSWORD_HASH
+        sync: false
+      - key: GATEKEEPER_GATEWAY_SERVICE_PASSWORD_HASH
+        sync: false
+      - key: GATEKEEPER_KAFKA_SERVERS
+        sync: false
+      - key: GATEKEEPER_KAFKA_API_KEY
+        sync: false
+      - key: GATEKEEPER_KAFKA_API_SECRET
+        sync: false
+
+  - type: web
+    name: gatekeeper-gateway
+    runtime: docker
+    rootDir: smart-gateway-service
+    region: oregon
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: gatekeeper-runtime
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: GATEKEEPER_MANAGEMENT_ADDRESS
+        fromService:
+          type: web
+          name: gatekeeper-management
+          property: hostport
+      - key: GATEKEEPER_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: gatekeeper-redis
+          property: connectionString
+      - key: GATEKEEPER_GATEWAY_PASSWORD
+        sync: false
+      - key: GATEKEEPER_KAFKA_SERVERS
+        sync: false
+      - key: GATEKEEPER_KAFKA_API_KEY
+        sync: false
+      - key: GATEKEEPER_KAFKA_API_SECRET
+        sync: false
+
+  - type: pserv
+    name: gatekeeper-analytics
+    runtime: docker
+    rootDir: analytics-service
+    region: oregon
+    plan: starter
+    envVars:
+      - fromGroup: gatekeeper-runtime
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: GATEKEEPER_MONGODB_URI
+        sync: false
+      - key: GATEKEEPER_KAFKA_SERVERS
+        sync: false
+      - key: GATEKEEPER_KAFKA_API_KEY
+        sync: false
+      - key: GATEKEEPER_KAFKA_API_SECRET
+        sync: false
+
+  - type: pserv
+    name: gatekeeper-catalog
+    runtime: docker
+    rootDir: catalog-service
+    region: oregon
+    plan: starter
+    envVars:
+      - key: GATEKEEPER_BIND_ADDRESS
+        value: 0.0.0.0
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=60 -XX:ActiveProcessorCount=2"
+
+  - type: pserv
+    name: gatekeeper-order
+    runtime: docker
+    rootDir: order-service
+    region: oregon
+    plan: starter
+    envVars:
+      - fromGroup: gatekeeper-runtime
+      - key: GATEKEEPER_BIND_ADDRESS
+        value: 0.0.0.0
+      - key: GATEKEEPER_DB_URL
+        sync: false
+      - key: GATEKEEPER_DB_USER
+        sync: false
+      - key: GATEKEEPER_DB_PASSWORD
+        sync: false
+      - key: GATEKEEPER_ORDER_SCHEMA
+        sync: false
+
+  - type: keyvalue
+    name: gatekeeper-redis
+    region: oregon
+    plan: starter
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot

@@ -31,7 +31,13 @@ body {
     color: var(--ink);
     background: var(--paper);
     font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+    line-height: 1.2;
 }
 
 button, input, select, textarea {
@@ -59,7 +65,7 @@ button {
     margin: 0 0 9px;
     color: var(--forest-2);
     font-family: "SFMono-Regular", Consolas, monospace;
-    font-size: 11px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.11em;
 }
@@ -87,7 +93,7 @@ button {
     border: 1px solid currentColor;
     border-radius: 11px 4px 11px 4px;
     font-family: "SFMono-Regular", Consolas, monospace;
-    font-size: 12px;
+    font-size: 0.9375rem;
     letter-spacing: -0.08em;
 }
 
@@ -171,7 +177,7 @@ button {
     max-width: 570px;
     margin: 0;
     color: rgba(247, 244, 232, 0.66);
-    font-size: 17px;
+    font-size: 1.125rem;
     line-height: 1.7;
 }
 
@@ -192,11 +198,11 @@ button {
 .architecture-strip small {
     color: rgba(247, 244, 232, 0.48);
     font-family: "DM Mono", monospace;
-    font-size: 10px;
+    font-size: 0.8125rem;
 }
 
 .architecture-strip strong {
-    font-size: 14px;
+    font-size: 1rem;
     font-weight: 600;
 }
 
@@ -211,7 +217,7 @@ button {
 .story-footer {
     color: rgba(247, 244, 232, 0.38);
     font-family: "DM Mono", monospace;
-    font-size: 11px;
+    font-size: 0.875rem;
 }
 
 .login-panel {
@@ -242,14 +248,14 @@ button {
 }
 
 .field > span:first-child {
-    font-size: 12px;
+    font-size: 0.9375rem;
     font-weight: 700;
 }
 
 .field small,
 .switch-row small {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 0.875rem;
 }
 
 .field input,
@@ -300,7 +306,7 @@ button {
     border: 0;
     color: var(--forest-2);
     background: transparent;
-    font-size: 12px;
+    font-size: 0.9375rem;
     font-weight: 700;
     cursor: pointer;
     transform: translateY(-50%);
@@ -315,7 +321,7 @@ button {
     gap: 9px;
     border: 1px solid transparent;
     border-radius: 9px;
-    font-size: 12px;
+    font-size: 0.9375rem;
     font-weight: 700;
     cursor: pointer;
     transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
@@ -387,40 +393,7 @@ button {
     border-radius: 8px;
     color: var(--red);
     background: rgba(184, 59, 59, 0.06);
-    font-size: 12px;
-}
-
-.demo-access {
-    display: grid;
-    margin-top: 4px;
-    padding-top: 20px;
-    gap: 10px;
-    border-top: 1px solid var(--line);
-}
-
-.demo-access > span {
-    color: var(--muted);
-    font-size: 11px;
-}
-
-.demo-access > div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-}
-
-.chip {
-    padding: 7px 10px;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    background: transparent;
-    font-size: 11px;
-    cursor: pointer;
-}
-
-.chip:hover {
-    border-color: var(--forest-2);
-    color: var(--forest-2);
+    font-size: 0.9375rem;
 }
 
 /* Dashboard */
@@ -469,7 +442,7 @@ button {
     border-radius: 9px;
     color: rgba(247, 244, 232, 0.62);
     background: transparent;
-    font-size: 12px;
+    font-size: 0.9375rem;
     text-align: left;
     cursor: pointer;
 }
@@ -512,7 +485,7 @@ button {
     border-radius: 10px;
     color: var(--forest);
     background: var(--lime);
-    font-size: 10px;
+    font-size: 0.8125rem;
     font-weight: 800;
 }
 
@@ -529,12 +502,12 @@ button {
 }
 
 .sidebar-user strong {
-    font-size: 11px;
+    font-size: 0.875rem;
 }
 
 .sidebar-user span {
     color: rgba(247, 244, 232, 0.5);
-    font-size: 9px;
+    font-size: 0.75rem;
 }
 
 .sidebar-user .icon-button {
@@ -568,7 +541,7 @@ button {
 
 .topbar .eyebrow {
     margin-bottom: 3px;
-    font-size: 9px;
+    font-size: 0.75rem;
 }
 
 .topbar-meta {
@@ -587,7 +560,7 @@ button {
     border: 1px solid var(--line);
     border-radius: 99px;
     font-family: "DM Mono", monospace;
-    font-size: 9px;
+    font-size: 0.75rem;
 }
 
 .live-indicator i {
@@ -638,7 +611,7 @@ button {
 }
 
 .section-heading .muted {
-    font-size: 13px;
+    font-size: 1rem;
 }
 
 .stats-grid {
@@ -663,7 +636,7 @@ button {
 
 .stat-card > span {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 0.875rem;
     font-weight: 700;
 }
 
@@ -678,7 +651,7 @@ button {
 .stat-card small {
     color: var(--muted);
     font-family: "DM Mono", monospace;
-    font-size: 9px;
+    font-size: 0.75rem;
 }
 
 .spotlight-card {
@@ -705,7 +678,7 @@ button {
 .spotlight-card p {
     max-width: 620px;
     color: rgba(247, 244, 232, 0.58);
-    font-size: 13px;
+    font-size: 1rem;
     line-height: 1.65;
 }
 
@@ -751,7 +724,7 @@ button {
     border: 0;
     outline: none;
     background: transparent;
-    font-size: 12px;
+    font-size: 0.9375rem;
 }
 
 .table-scroll {
@@ -776,14 +749,14 @@ th {
     color: var(--muted);
     background: rgba(235, 233, 223, 0.36);
     font-family: "DM Mono", monospace;
-    font-size: 9px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.05em;
     text-transform: uppercase;
 }
 
 td {
-    font-size: 12px;
+    font-size: 0.9375rem;
 }
 
 tbody tr:last-child td {
@@ -800,14 +773,14 @@ tbody tr:hover td {
 }
 
 .cell-primary strong {
-    font-size: 12px;
+    font-size: 0.9375rem;
 }
 
 .cell-primary small,
 .cell-secondary {
     color: var(--muted);
     font-family: "DM Mono", monospace;
-    font-size: 9px;
+    font-size: 0.75rem;
 }
 
 .path-code {
@@ -816,7 +789,7 @@ tbody tr:hover td {
     overflow: hidden;
     color: var(--forest-2);
     font-family: "DM Mono", monospace;
-    font-size: 10px;
+    font-size: 0.8125rem;
     text-overflow: ellipsis;
 }
 
@@ -837,7 +810,7 @@ tbody tr:hover td {
     border: 1px solid var(--line);
     border-radius: 7px;
     background: transparent;
-    font-size: 10px;
+    font-size: 0.8125rem;
     font-weight: 700;
     cursor: pointer;
 }
@@ -860,7 +833,7 @@ tbody tr:hover td {
     border-radius: 99px;
     outline: none;
     font-family: "DM Mono", monospace;
-    font-size: 9px;
+    font-size: 0.75rem;
     font-weight: 500;
     background: var(--surface);
 }
@@ -874,7 +847,7 @@ tbody tr:hover td {
     gap: 5px;
     border-radius: 99px;
     font-family: "DM Mono", monospace;
-    font-size: 8px;
+    font-size: 0.75rem;
     font-weight: 500;
 }
 
@@ -931,12 +904,12 @@ tbody tr:hover td {
 }
 
 .empty-state strong {
-    font-size: 14px;
+    font-size: 1rem;
 }
 
 .empty-state span {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 0.875rem;
 }
 
 /* Profile */
@@ -971,12 +944,12 @@ tbody tr:hover td {
 
 .profile-details span {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 0.8125rem;
 }
 
 .profile-details strong {
     font-family: "DM Mono", monospace;
-    font-size: 11px;
+    font-size: 0.875rem;
     font-weight: 500;
 }
 
@@ -1000,7 +973,7 @@ tbody tr:hover td {
 
 .profile-edit p {
     color: rgba(247, 244, 232, 0.55);
-    font-size: 12px;
+    font-size: 0.9375rem;
     line-height: 1.55;
 }
 
@@ -1077,7 +1050,7 @@ tbody tr:hover td {
 .form-section h3,
 .inline-heading h3 {
     margin: 0 0 16px;
-    font-size: 14px;
+    font-size: 1rem;
 }
 
 .inline-heading {
@@ -1093,7 +1066,7 @@ tbody tr:hover td {
 }
 
 .inline-heading .muted {
-    font-size: 11px;
+    font-size: 0.875rem;
 }
 
 .switch-row {
@@ -1113,7 +1086,7 @@ tbody tr:hover td {
 }
 
 .switch-row strong {
-    font-size: 11px;
+    font-size: 0.875rem;
 }
 
 .switch-row input {
@@ -1161,7 +1134,7 @@ tbody tr:hover td {
     border-radius: 7px;
     outline: none;
     background: var(--surface);
-    font-size: 10px;
+    font-size: 0.8125rem;
 }
 
 .rule-row .icon-button {
@@ -1206,7 +1179,7 @@ tbody tr:hover td {
 
 .timeline-item h3 {
     margin: 0 0 5px;
-    font-size: 13px;
+    font-size: 1rem;
 }
 
 .timeline-item p,
@@ -1214,7 +1187,7 @@ tbody tr:hover td {
     margin: 0;
     color: var(--muted);
     font-family: "DM Mono", monospace;
-    font-size: 9px;
+    font-size: 0.75rem;
 }
 
 .timeline-item details {
@@ -1223,7 +1196,7 @@ tbody tr:hover td {
 
 .timeline-item summary {
     color: var(--forest-2);
-    font-size: 10px;
+    font-size: 0.8125rem;
     cursor: pointer;
 }
 
@@ -1236,7 +1209,7 @@ tbody tr:hover td {
     color: #d9f5c0;
     background: #13251e;
     font-family: "DM Mono", monospace;
-    font-size: 9px;
+    font-size: 0.75rem;
     line-height: 1.6;
 }
 
@@ -1286,12 +1259,12 @@ tbody tr:hover td {
 
 .toast strong {
     margin-bottom: 2px;
-    font-size: 11px;
+    font-size: 0.875rem;
 }
 
 .toast span {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 0.8125rem;
 }
 
 @keyframes toast-in {

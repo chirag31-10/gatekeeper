@@ -1,0 +1,8 @@
+/.env
+/.env.local
+/.env.oracle
+/.env.duckdns
+/.idea/
+/gatekeeper-deploy.pub
+/hs_err_pid*.log
+/replay_pid*.log

@@ -19,13 +19,15 @@
     document.addEventListener("DOMContentLoaded", function() {
         cacheElements();
         bindEvents();
+        elements.loginButton.disabled = false;
+        elements.loginUnavailable.classList.add("hidden");
         restoreSession();
     });
 
     function cacheElements() {
         var ids = [
             "loginView", "dashboardView", "loginForm", "loginUsername", "loginPassword", "loginButton",
-            "loginError", "togglePassword", "mainNavigation", "sidebarUsername", "sidebarRole", "userInitials",
+            "loginError", "loginUnavailable", "togglePassword", "mainNavigation", "sidebarUsername", "sidebarRole", "userInitials",
             "logoutButton", "mobileMenuButton", "breadcrumbRole", "pageTitle", "roleBadge", "overviewSection",
             "organizationsSection", "routesSection", "organizationProfileSection", "auditSection",
             "createOrganizationButton", "refreshOrganizationsButton", "organizationSearch", "organizationsTableBody",
@@ -37,7 +39,7 @@
             "tenantAdminPassword", "tenantAdminEnabled", "deleteTenantAdminButton", "routeDialog", "routeForm",
             "routeDialogTitle", "routePk", "routeId", "routeName", "routePathPattern", "routeTargetBaseUrl",
             "routeTargetPathPrefix", "routeRequestsPerMinute", "routeResponseTimeout", "routeAllowedMethods",
-            "routeIdempotency", "routeActive", "addHeaderRuleButton", "headerRulesContainer", "versionsDialog",
+            "routeIdempotency", "routeActive", "routeAccess", "routeAllowedRoles", "addHeaderRuleButton", "headerRulesContainer", "versionsDialog",
             "versionsDialogTitle", "versionsTimeline", "toastContainer"
         ];
 
@@ -48,6 +50,7 @@
 
     function bindEvents() {
         elements.loginForm.addEventListener("submit", login);
+        elements.routeAccess.addEventListener("change", syncRouteAccess);
         elements.togglePassword.addEventListener("click", togglePassword);
         elements.logoutButton.addEventListener("click", logout);
         elements.mobileMenuButton.addEventListener("click", toggleMobileMenu);
@@ -79,14 +82,6 @@
                 if(event.target === dialog) {
                     dialog.close();
                 }
-            });
-        });
-
-        document.querySelectorAll(".demo-login").forEach(function(button) {
-            button.addEventListener("click", function() {
-                elements.loginUsername.value = button.dataset.username;
-                elements.loginPassword.value = button.dataset.password;
-                elements.loginPassword.focus();
             });
         });
     }
@@ -518,11 +513,11 @@
         });
 
         elements.routesTableBody.innerHTML = routes.map(function(route) {
-            var tags = [];
+            var roles = route.allowedRoles || [];
+            var tags = [route.authenticationRequired === false ? "Public" : roles.length ? roles.join(", ") : "Authenticated"];
             if(route.requestsPerMinute) { tags.push(route.requestsPerMinute + "/min"); }
             if(route.idempotencyEnabled) { tags.push("Idempotent"); }
             if(route.headerRules.length) { tags.push(route.headerRules.length + " headers"); }
-            if(!tags.length) { tags.push("Base routing"); }
             return '<tr>' +
                 '<td><div class="cell-primary"><strong>' + escapeHtml(route.name) + '</strong><small>' + escapeHtml(route.routeId) + ' · ' + escapeHtml(route.allowedMethods.join(", ")) + '</small></div></td>' +
                 '<td><span class="path-code" title="' + escapeAttribute(route.pathPattern) + '">' + escapeHtml(route.pathPattern) + '</span></td>' +
@@ -579,6 +574,9 @@
         elements.routeResponseTimeout.value = route ? route.responseTimeoutMs : 3000;
         elements.routeAllowedMethods.value = route ? route.allowedMethods.join(", ") : "GET";
         elements.routeIdempotency.checked = route ? route.idempotencyEnabled : false;
+        elements.routeAccess.value = route && route.authenticationRequired === false ? "public" : "protected";
+        elements.routeAllowedRoles.value = route && route.allowedRoles ? route.allowedRoles.join(", ") : "";
+        syncRouteAccess();
         elements.routeActive.checked = route ? route.active : false;
         if(route) {
             route.headerRules.forEach(addHeaderRule);
@@ -610,6 +608,10 @@
         }
     }
 
+    function syncRouteAccess() {
+        elements.routeAllowedRoles.disabled = elements.routeAccess.value === "public";
+    }
+
     async function saveRoute(event) {
         event.preventDefault();
         var id = elements.routePk.value;
@@ -635,6 +637,11 @@
             responseTimeoutMs: Number(elements.routeResponseTimeout.value),
             idempotencyEnabled: elements.routeIdempotency.checked,
             active: elements.routeActive.checked,
+            authenticationRequired: elements.routeAccess.value !== "public",
+            allowedRoles: elements.routeAccess.value === "public" ? [] :
+                elements.routeAllowedRoles.value.split(",").map(function(role) {
+                    return role.trim().toUpperCase();
+                }).filter(Boolean),
             allowedMethods: methods,
             headerRules: headerRules
         };

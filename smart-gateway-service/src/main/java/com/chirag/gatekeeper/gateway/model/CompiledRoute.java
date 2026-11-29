@@ -11,5 +11,4 @@ public class CompiledRoute {
 
     private GatewayRoute gatewayRoute;
     private PathPattern pathPattern;
-    private String sourcePathPrefix;
 }

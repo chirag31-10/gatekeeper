@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+: "${DUCKDNS_SUBDOMAIN:?Set the Duck DNS subdomain}"
+: "${DUCKDNS_TOKEN:?Set the Duck DNS token}"
+
+case "$DUCKDNS_SUBDOMAIN" in
+    *[!a-z0-9-]*|-*|*-)
+        echo "Invalid Duck DNS subdomain" >&2
+        exit 1
+        ;;
+esac
+
+case "$DUCKDNS_TOKEN" in
+    *[!a-zA-Z0-9-]*)
+        echo "Invalid Duck DNS token format" >&2
+        exit 1
+        ;;
+esac
+
+metadata=http://169.254.169.254/latest
+metadata_token=$(curl -fsS --noproxy '*' --max-time 5 --request PUT \
+    --header 'X-aws-ec2-metadata-token-ttl-seconds: 60' "$metadata/api/token")
+address=$(curl -fsS --noproxy '*' --max-time 5 \
+    --header "X-aws-ec2-metadata-token: $metadata_token" "$metadata/meta-data/public-ipv4")
+unset metadata_token
+
+if ! printf '%s\n' "$address" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
+    echo "EC2 did not return a public IPv4 address" >&2
+    exit 1
+fi
+
+# Pass the Duck DNS credential through stdin to keep it out of process arguments.
+result=$(printf 'data-urlencode = "token=%s"\n' "$DUCKDNS_TOKEN" | \
+    curl -fsS --config - --retry 2 --retry-all-errors --max-time 10 --get \
+        --data-urlencode "domains=$DUCKDNS_SUBDOMAIN" \
+        --data-urlencode "ip=$address" https://www.duckdns.org/update)
+
+if [ "$result" != OK ]; then
+    echo "Duck DNS rejected the update" >&2
+    exit 1
+fi
+printf 'Updated %s.duckdns.org to %s\n' "$DUCKDNS_SUBDOMAIN" "$address"

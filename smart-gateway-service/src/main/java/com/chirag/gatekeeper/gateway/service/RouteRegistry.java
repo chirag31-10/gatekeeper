@@ -25,8 +25,7 @@ public class RouteRegistry {
             for(GatewayRoute route : gatewayRoutes) {
                 PathPattern pattern = parser.parse(route.getPathPattern());
 
-                compiledRoutes.add(new CompiledRoute(route, pattern,
-                        sourcePrefix(route.getPathPattern())));
+                compiledRoutes.add(new CompiledRoute(route, pattern));
             }
         }
 
@@ -52,10 +51,4 @@ public class RouteRegistry {
         return Optional.empty();
     }
 
-    private String sourcePrefix(String pathPattern) {
-        if(pathPattern.endsWith("/**")) {
-            return pathPattern.substring(0, pathPattern.length() - 3);
-        }
-        return pathPattern;
-    }
 }

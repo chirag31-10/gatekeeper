@@ -39,7 +39,7 @@ public class AuthenticationService {
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
 
-        ManagementUser user = managementUserRepository.findByUsername(request.getUsername())
+        ManagementUser user = managementUserRepository.findByUsernameIgnoreCase(request.getUsername())
                 .orElseThrow(() -> invalidCredentials());
 
         if(!user.isEnabled() || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {

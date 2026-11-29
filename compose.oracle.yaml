@@ -1,0 +1,170 @@
+x-app: &app
+  restart: unless-stopped
+  environment: &java
+    JAVA_TOOL_OPTIONS: "-Xmx256m -XX:ActiveProcessorCount=2"
+
+x-connected: &connected
+  <<: *java
+  GATEKEEPER_KAFKA_SERVERS: kafka:9092
+  GATEKEEPER_JWT_SECRET: ${GATEKEEPER_JWT_SECRET:?Set a shared JWT signing secret}
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    restart: unless-stopped
+    environment:
+      CLUSTER_ID: "4L6g3nShT-eMCtK--X86sw"
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_NUM_PARTITIONS: "1"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: "168"
+      KAFKA_LOG_RETENTION_BYTES: "536870912"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "kafka:9092"]
+      interval: 20s
+      timeout: 15s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${GATEKEEPER_VM_REDIS_PASSWORD:?Set a random hex Redis password}
+    command: ["sh", "-ec", "exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction --requirepass \"$$REDISCLI_AUTH\""]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.5"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: gatekeeper_root
+      MONGO_INITDB_ROOT_PASSWORD: ${GATEKEEPER_VM_MONGO_ROOT_PASSWORD:?Set a random hex MongoDB root password}
+      GATEKEEPER_VM_MONGO_PASSWORD: ${GATEKEEPER_VM_MONGO_PASSWORD:?Set a random hex Analytics MongoDB password}
+    volumes:
+      - mongo-data:/data/db
+      - ./deploy/oracle/init-mongo.js:/docker-entrypoint-initdb.d/init-gatekeeper.js:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh 'mongodb://mongo:27017/admin' --quiet --eval 'quit(db.runCommand({ ping: 1 }).ok ? 0 : 1)'"]
+      interval: 10s
+      timeout: 8s
+      retries: 10
+      start_period: 20s
+
+  management:
+    <<: *app
+    build: ./api-management-service
+    ports:
+      - "127.0.0.1:${GATEKEEPER_VM_MANAGEMENT_PORT:-8081}:8081"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      <<: *connected
+      PORT: "8081"
+      GATEKEEPER_DB_URL: ${GATEKEEPER_DB_URL:?Set the Neon PostgreSQL JDBC URL}
+      GATEKEEPER_DB_USER: ${GATEKEEPER_DB_USER:?Set the Neon database role}
+      GATEKEEPER_DB_PASSWORD: ${GATEKEEPER_DB_PASSWORD:?Set the Neon password}
+      GATEKEEPER_DEMO_SCHEMA: ${GATEKEEPER_DEMO_SCHEMA:-public}
+      GATEKEEPER_PLATFORM_ADMIN_PASSWORD_HASH: ${GATEKEEPER_PLATFORM_ADMIN_PASSWORD_HASH:?Set the seed BCrypt hash}
+      GATEKEEPER_GATEWAY_SERVICE_PASSWORD_HASH: ${GATEKEEPER_GATEWAY_SERVICE_PASSWORD_HASH:?Set the gateway-service BCrypt hash}
+
+  gateway:
+    <<: *app
+    build: ./smart-gateway-service
+    ports:
+      - "127.0.0.1:${GATEKEEPER_VM_GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      management:
+        condition: service_started
+    environment:
+      <<: *connected
+      PORT: "8080"
+      GATEKEEPER_MANAGEMENT_URL: http://management:8081
+      GATEKEEPER_GATEWAY_PASSWORD: ${GATEKEEPER_GATEWAY_PASSWORD:?Set the gateway-service account password}
+      GATEWAY_CONFIGURATION_STARTUP_ATTEMPTS: "30"
+      SPRING_DATA_REDIS_URL: redis://:${GATEKEEPER_VM_REDIS_PASSWORD:?Set a random hex Redis password}@redis:6379
+
+  analytics:
+    <<: *app
+    build: ./analytics-service
+    ports:
+      - "127.0.0.1:${GATEKEEPER_VM_ANALYTICS_PORT:-8082}:8082"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      <<: *connected
+      PORT: "8082"
+      GATEKEEPER_MONGODB_URI: mongodb://gatekeeper_analytics:${GATEKEEPER_VM_MONGO_PASSWORD:?Set a random hex Analytics MongoDB password}@mongo:27017/gatekeeper_analytics?authSource=gatekeeper_analytics
+
+  catalog:
+    <<: *app
+    build: ./catalog-service
+    environment:
+      <<: *java
+      PORT: "8083"
+      GATEKEEPER_BIND_ADDRESS: 0.0.0.0
+
+  order:
+    <<: *app
+    build: ./order-service
+    environment:
+      <<: *java
+      PORT: "8084"
+      GATEKEEPER_BIND_ADDRESS: 0.0.0.0
+      GATEKEEPER_JWT_SECRET: ${GATEKEEPER_JWT_SECRET:?Set a shared JWT signing secret}
+      GATEKEEPER_DB_URL: ${GATEKEEPER_DB_URL:?Set the Neon PostgreSQL JDBC URL}
+      GATEKEEPER_DB_USER: ${GATEKEEPER_DB_USER:?Set the Neon database role}
+      GATEKEEPER_DB_PASSWORD: ${GATEKEEPER_DB_PASSWORD:?Set the Neon password}
+      GATEKEEPER_ORDER_SCHEMA: ${GATEKEEPER_ORDER_SCHEMA:-${GATEKEEPER_DEMO_SCHEMA:-gatekeeper}_orders}
+
+  caddy:
+    profiles: ["public"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    environment:
+      GATEKEEPER_PUBLIC_HOST: ${GATEKEEPER_PUBLIC_HOST:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/oracle/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  kafka-data:
+  redis-data:
+  mongo-data:
+  caddy-data:
+  caddy-config:

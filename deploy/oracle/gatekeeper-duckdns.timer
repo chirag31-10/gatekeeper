@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the GateKeeper Duck DNS record after boot and every five minutes
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=5min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

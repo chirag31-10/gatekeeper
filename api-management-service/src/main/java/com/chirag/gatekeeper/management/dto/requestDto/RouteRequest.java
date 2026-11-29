@@ -43,6 +43,8 @@ public class RouteRequest {
 
     private boolean idempotencyEnabled;
     private boolean active;
+    private Boolean authenticationRequired;
+    private Set<@NotBlank @Size(max = 50) String> allowedRoles;
 
     @NotEmpty
     private Set<@NotBlank String> allowedMethods

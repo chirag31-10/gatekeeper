@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="GateKeeper API Management control plane">
     <title>GateKeeper Control Plane</title>
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="icon" href="/favicon.ico?v=1" type="image/x-icon">
+    <link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
@@ -32,7 +33,7 @@
     </section>
 
     <section class="login-panel">
-        <form id="loginForm" class="login-card">
+        <form id="loginForm" class="login-card" method="post" action="/api/auth/login">
             <div>
                 <p class="eyebrow">CONTROL PLANE ACCESS</p>
                 <h2>Welcome back</h2>
@@ -54,18 +55,10 @@
             </label>
 
             <p id="loginError" class="form-error hidden"></p>
-            <button id="loginButton" class="button button-primary button-wide" type="submit">
+            <p id="loginUnavailable" class="muted">Sign-in needs JavaScript. If the button stays disabled, reload this page.</p>
+            <button id="loginButton" class="button button-primary button-wide" type="submit" disabled>
                 <span>Sign in</span><span aria-hidden="true">→</span>
             </button>
-
-            <div class="demo-access">
-                <span>Demo shortcuts</span>
-                <div>
-                    <button type="button" class="chip demo-login" data-username="platform-admin" data-password="platform123">Platform</button>
-                    <button type="button" class="chip demo-login" data-username="foodfast-admin" data-password="foodfast123">FoodFast</button>
-                    <button type="button" class="chip demo-login" data-username="quickshop-admin" data-password="quickshop123">QuickShop</button>
-                </div>
-            </div>
         </form>
     </section>
 </main>
@@ -261,6 +254,16 @@
                 <label class="field"><span>Requests / minute</span><input id="routeRequestsPerMinute" type="number" min="1" placeholder="100"></label>
                 <label class="field"><span>Timeout (ms)</span><input id="routeResponseTimeout" type="number" min="1" value="3000" required></label>
                 <label class="field"><span>Allowed methods</span><input id="routeAllowedMethods" placeholder="GET, POST" required><small>Comma-separated.</small></label>
+                <label class="field"><span>Access</span>
+                    <select id="routeAccess">
+                        <option value="protected">Require a bearer token</option>
+                        <option value="public">Public</option>
+                    </select>
+                </label>
+                <label class="field"><span>Allowed roles</span>
+                    <input id="routeAllowedRoles" placeholder="TENANT_ADMIN, PLATFORM_ADMIN">
+                    <small>Comma-separated. Leave blank to allow any role with a valid token for this route.</small>
+                </label>
                 <label class="switch-row"><span><strong>Idempotency</strong><small>Protect duplicate operations.</small></span><input id="routeIdempotency" type="checkbox"></label>
                 <label class="switch-row"><span><strong>Active</strong><small>Expose after saving.</small></span><input id="routeActive" type="checkbox"></label>
             </div>
@@ -284,6 +287,6 @@
     </div>
 </dialog>
 
-<script src="/app.js" defer></script>
+<script src="/app.js?v=2" defer></script>
 </body>
 </html>

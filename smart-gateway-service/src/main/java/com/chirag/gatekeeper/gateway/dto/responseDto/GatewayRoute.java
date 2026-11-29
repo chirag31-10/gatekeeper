@@ -26,6 +26,8 @@ public class GatewayRoute {
     private Integer responseTimeoutMs;
     private boolean idempotencyEnabled;
     private boolean active;
+    private boolean authenticationRequired = true;
+    private Set<String> allowedRoles = new HashSet<>();
     private Long configurationVersion;
     private Set<String> allowedMethods = new HashSet<String>();
     private List<HeaderRule> headerRules = new ArrayList<HeaderRule>();
